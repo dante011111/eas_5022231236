@@ -1,0 +1,5 @@
+# Start a patrol. If 'points' is empty, the points from config/patrol_points.yaml are used.
+geometry_msgs/Pose2D[] points   # x, y in map frame (m); theta = goal heading (rad)
+---
+bool success
+string message

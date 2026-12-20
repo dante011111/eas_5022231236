@@ -1,0 +1,24 @@
+# ===== Patrol configuration (edit this file; no code change needed) =====
+# All poses are in the *map* frame. yaw is in radians.
+
+# Pose given to AMCL at start (robot spawn = map origin if mapping started from the spawn point)
+initial_pose: {x: -3.036, y: 0.944, yaw: 0.0}
+
+# Final destination of the mission (return to start)
+home: {x: -3.036, y: 0.944, yaw: 0.0}
+
+# Seconds allowed per goal before it is cancelled and marked TIMEOUT
+goal_timeout: 150.0
+
+# Smooth driving: a patrol point counts as visited once the robot is within this radius (m) and the robot
+# drives on without stopping. Set to 0.0 for strict visits (stop and align on every point).
+# The final HOME goal is always strict.
+intermediate_radius: 0.3
+
+# yaw: auto  -> the robot faces the NEXT point on arrival (no spinning in place).
+#      number (radians) -> use exactly that heading.
+patrol_points:
+  - {name: P1, room: Living room,   x: -4.0473785400390625, y:  0.9659905433654785, yaw: auto}
+  - {name: P2, room: Living room 2, x: -4.218100547790527,  y:  3.982311725616455,  yaw: auto}
+  - {name: P3, room: Bedroom 1,     x: -6.133986949920654,  y:  3.716724157333374,  yaw: auto}
+  - {name: P4, room: Bedroom 2,     x: -6.475432395935059,  y: -1.6329773664474487, yaw: auto}

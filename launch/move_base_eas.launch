@@ -1,0 +1,42 @@
+<launch>
+  <!-- move_base for TurtleBot3 with a selectable local planner.
+       local_planner:=trajectory  (default, needs nothing extra: base_local_planner)
+       local_planner:=dwa         (needs: sudo apt install ros-noetic-dwa-local-planner) -->
+  <arg name="model"         default="$(env TURTLEBOT3_MODEL)"/>
+  <arg name="local_planner" default="trajectory"/>
+  <arg name="cmd_vel_topic" default="/cmd_vel"/>
+  <arg name="odom_topic"    default="odom"/>
+  <arg name="max_speed"     default="0.22"/>   <!-- m/s, forward speed limit -->
+  <arg name="tb3_param"     default="$(find turtlebot3_navigation)/param"/>
+
+  <!-- required="true": if move_base dies, the whole launch stops instead of the robot silently standing still -->
+  <node pkg="move_base" type="move_base" name="move_base" respawn="false" output="screen" required="true">
+    <rosparam file="$(arg tb3_param)/costmap_common_params_$(arg model).yaml" command="load" ns="global_costmap"/>
+    <rosparam file="$(arg tb3_param)/costmap_common_params_$(arg model).yaml" command="load" ns="local_costmap"/>
+    <rosparam file="$(arg tb3_param)/local_costmap_params.yaml"  command="load"/>
+    <rosparam file="$(arg tb3_param)/global_costmap_params.yaml" command="load"/>
+    <rosparam file="$(arg tb3_param)/move_base_params.yaml"      command="load"/>
+    <!-- our smoother settings override the stock ones above -->
+    <rosparam file="$(find eas_5022231236)/config/move_base_tuning.yaml" command="load"/>
+
+    <!-- DWA -->
+    <param name="base_local_planner" value="dwa_local_planner/DWAPlannerROS"
+           if="$(eval arg('local_planner') == 'dwa')"/>
+    <rosparam file="$(arg tb3_param)/dwa_local_planner_params_$(arg model).yaml" command="load"
+              if="$(eval arg('local_planner') == 'dwa')"/>
+
+    <!-- Trajectory Rollout (fallback) -->
+    <param name="base_local_planner" value="base_local_planner/TrajectoryPlannerROS"
+           unless="$(eval arg('local_planner') == 'dwa')"/>
+    <rosparam file="$(find eas_5022231236)/config/trajectory_planner_params.yaml" command="load"
+              unless="$(eval arg('local_planner') == 'dwa')"/>
+
+    <!-- speed limit (set after the yaml files so it wins) -->
+    <param name="DWAPlannerROS/max_vel_x"     value="$(arg max_speed)" if="$(eval arg('local_planner') == 'dwa')"/>
+    <param name="DWAPlannerROS/max_vel_trans" value="$(arg max_speed)" if="$(eval arg('local_planner') == 'dwa')"/>
+    <param name="TrajectoryPlannerROS/max_vel_x" value="$(arg max_speed)" unless="$(eval arg('local_planner') == 'dwa')"/>
+
+    <remap from="cmd_vel" to="$(arg cmd_vel_topic)"/>
+    <remap from="odom"    to="$(arg odom_topic)"/>
+  </node>
+</launch>

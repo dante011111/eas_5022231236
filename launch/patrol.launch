@@ -1,0 +1,54 @@
+<launch>
+  <!-- Gazebo (turtlebot3_house) is started separately:
+       roslaunch turtlebot3_gazebo turtlebot3_house.launch -->
+  <arg name="model"       default="$(env TURTLEBOT3_MODEL)"/>
+  <arg name="map_file"    default="$(find eas_5022231236)/maps/map.yaml"/>
+  <arg name="points_file" default="$(find eas_5022231236)/config/patrol_points.yaml"/>
+  <arg name="open_rviz"   default="true"/>
+  <arg name="local_planner" default="trajectory"/>  <!-- trajectory | dwa -->
+  <arg name="autostart"   default="true"/>
+  <arg name="record"      default="false"/>
+  <arg name="bag_file"    default="$(find eas_5022231236)/bags/mission.bag"/>
+  <arg name="log_dir"     default="$(find eas_5022231236)/logs"/>
+
+  <!-- Robot TF (base_footprint -> base_link -> base_scan ...): robot_state_publisher.
+       Without it AMCL silently drops every /scan ("No laser scan received"). -->
+  <include file="$(find turtlebot3_bringup)/launch/turtlebot3_remote.launch">
+    <arg name="model" value="$(arg model)"/>
+  </include>
+
+  <!-- Localisation: map_server + AMCL -->
+  <node pkg="map_server" type="map_server" name="map_server" args="$(arg map_file)"/>
+  <include file="$(find turtlebot3_navigation)/launch/amcl.launch"/>
+
+  <!-- Navigation: move_base (local planner selectable, see move_base_eas.launch) -->
+  <include file="$(find eas_5022231236)/launch/move_base_eas.launch">
+    <arg name="model"         value="$(arg model)"/>
+    <arg name="local_planner" value="$(arg local_planner)"/>
+  </include>
+
+  <!-- RViz -->
+  <node pkg="rviz" type="rviz" name="rviz" required="true" if="$(arg open_rviz)"
+        args="-d $(find turtlebot3_navigation)/rviz/turtlebot3_navigation.rviz"/>
+
+  <!-- Mission nodes (all written by us) -->
+  <node pkg="eas_5022231236" type="safety_monitor.py" name="safety_monitor" output="screen">
+    <param name="warn_distance"   value="0.50"/>
+    <param name="danger_distance" value="0.25"/>
+  </node>
+
+  <node pkg="eas_5022231236" type="path_metrics.py" name="path_metrics" output="screen">
+    <param name="log_dir" value="$(arg log_dir)"/>
+  </node>
+
+  <node pkg="eas_5022231236" type="mission_manager.py" name="mission_manager" output="screen">
+    <!-- loads initial_pose, home, goal_timeout, patrol_points into ~ -->
+    <rosparam file="$(arg points_file)" command="load"/>
+    <param name="autostart" value="$(arg autostart)"/>
+    <param name="log_dir"   value="$(arg log_dir)"/>
+  </node>
+
+  <!-- Optional: record the mission bag (roslaunch eas_5022231236 patrol.launch record:=true) -->
+  <node pkg="rosbag" type="record" name="mission_recorder" output="screen" if="$(arg record)"
+        args="-O $(arg bag_file) /odom /amcl_pose /scan /cmd_vel /tf /tf_static"/>
+</launch>

@@ -1,0 +1,26 @@
+# Local planner for TurtleBot3 Burger (used when local_planner:=trajectory).
+# Tuned for smooth motion: follow the global path, avoid in-place spinning, relaxed goal tolerance.
+TrajectoryPlannerROS:
+  holonomic_robot: false
+  max_vel_x: 0.22                # overridden by the max_speed launch argument
+  min_vel_x: 0.05
+  max_vel_theta: 1.2             # gentler turns than 1.5
+  min_vel_theta: -1.2
+  min_in_place_vel_theta: 0.4
+  acc_lim_x: 1.0                 # softer acceleration
+  acc_lim_theta: 2.0
+  xy_goal_tolerance: 0.15        # was 0.10: avoids creeping back and forth near the goal
+  yaw_goal_tolerance: 0.35       # about 20 degrees; heading at a patrol point is not critical
+  latch_xy_goal_tolerance: true  # once inside xy tolerance, only rotate; never drive out again
+  sim_time: 1.7
+  sim_granularity: 0.025
+  angular_sim_granularity: 0.025
+  vx_samples: 8
+  vtheta_samples: 24
+  meter_scoring: true
+  pdist_scale: 0.9               # stay close to the global path (smoother, fewer shortcuts)
+  gdist_scale: 0.5
+  occdist_scale: 0.05            # keep more distance to obstacles
+  heading_lookahead: 0.4
+  dwa: true
+  escape_vel: -0.1
